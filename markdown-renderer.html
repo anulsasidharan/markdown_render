@@ -304,68 +304,101 @@
             cursor: not-allowed;
         }
 
-        /* Modal styles */
+        /* Diagram viewer window (resizable / maximizable) */
         .modal {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9);
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
             z-index: 1000;
-            justify-content: center;
-            align-items: center;
-            animation: fadeIn 0.2s;
         }
 
         .modal.active {
-            display: flex;
+            display: block;
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .modal-content {
-            position: relative;
-            width: min(95vw, 1200px);
-            max-height: 95vh;
-            background: white;
-            padding: 1rem 1rem 1.25rem;
-            border-radius: 8px;
+        .diagram-window {
+            position: fixed;
             display: flex;
             flex-direction: column;
-            animation: zoomIn 0.2s;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+            border: 1px solid #ced4da;
+            min-width: 420px;
+            min-height: 300px;
+            z-index: 1001;
+            overflow: hidden;
         }
 
-        @keyframes zoomIn {
-            from { transform: scale(0.8); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
+        .diagram-window.maximized {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            border-radius: 0;
+            max-width: none;
+            max-height: none;
         }
 
-        .modal-close {
-            position: absolute;
-            top: 1rem;
-            right: 1rem;
-            width: 32px;
-            height: 32px;
-            background: #667eea;
+        .diagram-window.maximized .resize-handle {
+            display: none;
+        }
+
+        .diagram-window-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.45rem 0.6rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .diagram-window-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .diagram-window-controls {
+            display: flex;
+            gap: 0.25rem;
+            flex-shrink: 0;
+        }
+
+        .win-btn {
+            width: 28px;
+            height: 24px;
             border: none;
-            border-radius: 50%;
-            font-size: 1.25rem;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
             cursor: pointer;
+            font-size: 0.85rem;
+            line-height: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background 0.2s;
-            z-index: 10;
         }
 
-        .modal-close:hover {
-            background: #5568d3;
+        .win-btn:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .diagram-window-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 0.75rem;
+            overflow: hidden;
         }
 
         .modal-toolbar {
@@ -373,9 +406,10 @@
             flex-wrap: wrap;
             gap: 0.5rem;
             align-items: center;
-            padding: 0 2.5rem 0.75rem 0;
+            padding-bottom: 0.75rem;
             border-bottom: 1px solid #e9ecef;
             margin-bottom: 0.75rem;
+            flex-shrink: 0;
         }
 
         .modal-toolbar .zoom-level {
@@ -387,8 +421,7 @@
 
         .modal-diagram-viewport {
             flex: 1;
-            min-height: 200px;
-            max-height: calc(95vh - 180px);
+            min-height: 120px;
             overflow: hidden;
             background: #fafafa;
             border: 1px solid #e9ecef;
@@ -431,62 +464,36 @@
             border-top: 1px solid #e9ecef;
         }
 
-        /* Floating PiP fallback */
+        /* Resize handles */
+        .resize-handle {
+            position: absolute;
+            z-index: 30;
+        }
+
+        .resize-n { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+        .resize-s { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+        .resize-e { top: 8px; right: -3px; bottom: 8px; width: 6px; cursor: ew-resize; }
+        .resize-w { top: 8px; left: -3px; bottom: 8px; width: 6px; cursor: ew-resize; }
+        .resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: nesw-resize; }
+        .resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nwse-resize; }
+        .resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: nwse-resize; }
+        .resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; }
+
+        /* Floating PiP — same window chrome */
         .pip-float {
             display: none;
             position: fixed;
             bottom: 1.5rem;
             right: 1.5rem;
-            width: min(420px, 90vw);
-            max-height: 70vh;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+            width: 480px;
+            height: 360px;
+            min-width: 320px;
+            min-height: 220px;
             z-index: 1100;
-            flex-direction: column;
-            overflow: hidden;
-            border: 1px solid #dee2e6;
         }
 
         .pip-float.active {
             display: flex;
-        }
-
-        .pip-float-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            padding: 0.5rem 0.75rem;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            cursor: move;
-            user-select: none;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .pip-float-title {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .pip-float-close {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: white;
-            width: 24px;
-            height: 24px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 1rem;
-            line-height: 1;
-            flex-shrink: 0;
-        }
-
-        .pip-float-close:hover {
-            background: rgba(255, 255, 255, 0.35);
         }
 
         .pip-float-body {
@@ -494,6 +501,7 @@
             padding: 0.75rem;
             text-align: center;
             flex: 1;
+            min-height: 0;
         }
 
         .pip-float-body svg {
@@ -506,7 +514,7 @@
     <div class="container">
         <div class="header">
             <h1>Markdown + Mermaid Renderer</h1>
-            <p>Upload markdown • Zoom & pan diagrams • Picture-in-picture • Export HTML</p>
+            <p>Upload markdown • Resizable diagram viewer • Zoom, pan, maximize • Export HTML</p>
         </div>
 
         <div class="editor-container">
@@ -533,34 +541,61 @@
         </div>
     </div>
 
-    <!-- Modal for zoomed diagram -->
+    <!-- Resizable diagram viewer window -->
     <div id="diagram-modal" class="modal">
-        <div class="modal-content">
-            <button class="modal-close" type="button" onclick="closeModal()" aria-label="Close">×</button>
-            <div class="modal-toolbar">
-                <button type="button" class="secondary" onclick="modalZoomIn()">Zoom in</button>
-                <button type="button" class="secondary" onclick="modalZoomOut()">Zoom out</button>
-                <button type="button" class="secondary" onclick="resetModalZoom()">Reset</button>
-                <span class="zoom-level" id="zoom-level">100%</span>
-                <button type="button" onclick="openPiPFromModal()">Picture in picture</button>
+        <div id="diagram-window" class="diagram-window">
+            <div class="diagram-window-header" id="diagram-window-header">
+                <span class="diagram-window-title" id="diagram-window-title">Diagram</span>
+                <div class="diagram-window-controls">
+                    <button type="button" class="win-btn" id="btn-maximize" onclick="toggleMaximizeWindow()" title="Maximize" aria-label="Maximize">&#9744;</button>
+                    <button type="button" class="win-btn" onclick="closeModal()" title="Close" aria-label="Close">&times;</button>
+                </div>
             </div>
-            <div class="modal-diagram-viewport" id="modal-viewport">
-                <div class="modal-diagram-inner" id="modal-diagram"></div>
+            <div class="diagram-window-body">
+                <div class="modal-toolbar">
+                    <button type="button" class="secondary" onclick="modalZoomIn()">Zoom in</button>
+                    <button type="button" class="secondary" onclick="modalZoomOut()">Zoom out</button>
+                    <button type="button" class="secondary" onclick="resetModalZoom()">Reset</button>
+                    <span class="zoom-level" id="zoom-level">100%</span>
+                    <button type="button" onclick="openPiPFromModal()">Picture in picture</button>
+                </div>
+                <div class="modal-diagram-viewport" id="modal-viewport">
+                    <div class="modal-diagram-inner" id="modal-diagram"></div>
+                </div>
+                <p class="modal-hint">Drag title bar to move • Drag edges to resize • Maximize for full screen • Scroll to zoom • Drag diagram to pan</p>
+                <div class="modal-actions">
+                    <button type="button" onclick="downloadSVG()">Download SVG</button>
+                </div>
             </div>
-            <p class="modal-hint">Scroll to zoom • Drag to pan • Esc to close</p>
-            <div class="modal-actions">
-                <button type="button" onclick="downloadSVG()">Download SVG</button>
-            </div>
+            <div class="resize-handle resize-n" data-dir="n"></div>
+            <div class="resize-handle resize-s" data-dir="s"></div>
+            <div class="resize-handle resize-e" data-dir="e"></div>
+            <div class="resize-handle resize-w" data-dir="w"></div>
+            <div class="resize-handle resize-ne" data-dir="ne"></div>
+            <div class="resize-handle resize-nw" data-dir="nw"></div>
+            <div class="resize-handle resize-se" data-dir="se"></div>
+            <div class="resize-handle resize-sw" data-dir="sw"></div>
         </div>
     </div>
 
     <!-- Floating PiP (fallback when browser PiP API unavailable) -->
-    <div id="pip-float" class="pip-float" aria-label="Picture in picture">
-        <div class="pip-float-header" id="pip-float-header">
-            <span class="pip-float-title" id="pip-float-title">Diagram</span>
-            <button type="button" class="pip-float-close" onclick="closeFloatingPiP()" aria-label="Close">×</button>
+    <div id="pip-float" class="pip-float diagram-window" aria-label="Picture in picture">
+        <div class="diagram-window-header" id="pip-float-header">
+            <span class="diagram-window-title" id="pip-float-title">Diagram</span>
+            <div class="diagram-window-controls">
+                <button type="button" class="win-btn" id="pip-btn-maximize" onclick="toggleMaximizePip()" title="Maximize" aria-label="Maximize">&#9744;</button>
+                <button type="button" class="win-btn" onclick="closeFloatingPiP()" title="Close" aria-label="Close">&times;</button>
+            </div>
         </div>
         <div class="pip-float-body" id="pip-float-body"></div>
+        <div class="resize-handle resize-n" data-dir="n"></div>
+        <div class="resize-handle resize-s" data-dir="s"></div>
+        <div class="resize-handle resize-e" data-dir="e"></div>
+        <div class="resize-handle resize-w" data-dir="w"></div>
+        <div class="resize-handle resize-ne" data-dir="ne"></div>
+        <div class="resize-handle resize-nw" data-dir="nw"></div>
+        <div class="resize-handle resize-se" data-dir="se"></div>
+        <div class="resize-handle resize-sw" data-dir="sw"></div>
     </div>
 
     <script>
@@ -580,6 +615,10 @@
             const input = document.getElementById('markdown-input');
             const preview = document.getElementById('preview');
             const modal = document.getElementById('diagram-modal');
+            const diagramWindow = document.getElementById('diagram-window');
+            const diagramWindowHeader = document.getElementById('diagram-window-header');
+            const diagramWindowTitle = document.getElementById('diagram-window-title');
+            const btnMaximize = document.getElementById('btn-maximize');
             const modalDiagram = document.getElementById('modal-diagram');
             const modalViewport = document.getElementById('modal-viewport');
             const zoomLevelEl = document.getElementById('zoom-level');
@@ -587,6 +626,7 @@
             const pipFloatBody = document.getElementById('pip-float-body');
             const pipFloatTitle = document.getElementById('pip-float-title');
             const pipFloatHeader = document.getElementById('pip-float-header');
+            const pipBtnMaximize = document.getElementById('pip-btn-maximize');
             const fileUpload = document.getElementById('file-upload');
             const loadedFileName = document.getElementById('loaded-file-name');
             const editorPane = document.querySelector('.editor-pane');
@@ -603,6 +643,180 @@
             let panOriginX = 0;
             let panOriginY = 0;
             let documentPiPWindow = null;
+
+            const WIN_MIN_W = 420;
+            const WIN_MIN_H = 300;
+            const WIN_DEFAULT_W = 960;
+            const WIN_DEFAULT_H = 680;
+
+            function clampWindowToViewport(left, top, width, height) {
+                var maxW = window.innerWidth;
+                var maxH = window.innerHeight;
+                width = Math.max(WIN_MIN_W, Math.min(width, maxW));
+                height = Math.max(WIN_MIN_H, Math.min(height, maxH));
+                left = Math.max(0, Math.min(left, maxW - width));
+                top = Math.max(0, Math.min(top, maxH - height));
+                return { left: left, top: top, width: width, height: height };
+            }
+
+            function applyWindowRect(winEl, rect) {
+                var c = clampWindowToViewport(rect.left, rect.top, rect.width, rect.height);
+                winEl.style.left = c.left + 'px';
+                winEl.style.top = c.top + 'px';
+                winEl.style.width = c.width + 'px';
+                winEl.style.height = c.height + 'px';
+                winEl.style.right = 'auto';
+                winEl.style.bottom = 'auto';
+            }
+
+            function getWindowRect(winEl) {
+                var r = winEl.getBoundingClientRect();
+                return { left: r.left, top: r.top, width: r.width, height: r.height };
+            }
+
+            function centerWindow(winEl, w, h) {
+                w = Math.min(w || WIN_DEFAULT_W, window.innerWidth - 24);
+                h = Math.min(h || WIN_DEFAULT_H, window.innerHeight - 24);
+                applyWindowRect(winEl, {
+                    left: (window.innerWidth - w) / 2,
+                    top: (window.innerHeight - h) / 2,
+                    width: w,
+                    height: h
+                });
+            }
+
+            function setupFloatingWindow(winEl, headerEl, maximizeBtn) {
+                var state = {
+                    maximized: false,
+                    restored: null,
+                    drag: null,
+                    resize: null
+                };
+
+                function setMaximized(on) {
+                    state.maximized = on;
+                    if (on) {
+                        state.restored = getWindowRect(winEl);
+                        winEl.classList.add('maximized');
+                        maximizeBtn.innerHTML = '&#10697;';
+                        maximizeBtn.title = 'Restore down';
+                    } else {
+                        winEl.classList.remove('maximized');
+                        if (state.restored) {
+                            applyWindowRect(winEl, state.restored);
+                        }
+                        maximizeBtn.innerHTML = '&#9744;';
+                        maximizeBtn.title = 'Maximize';
+                    }
+                }
+
+                function toggleMaximize() {
+                    setMaximized(!state.maximized);
+                }
+
+                headerEl.addEventListener('mousedown', function(e) {
+                    if (e.button !== 0 || e.target.closest('.win-btn')) return;
+                    if (state.maximized) {
+                        setMaximized(false);
+                        return;
+                    }
+                    var rect = getWindowRect(winEl);
+                    state.drag = {
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        origLeft: rect.left,
+                        origTop: rect.top,
+                        origWidth: rect.width,
+                        origHeight: rect.height
+                    };
+                    e.preventDefault();
+                });
+
+                headerEl.addEventListener('dblclick', function(e) {
+                    if (e.target.closest('.win-btn')) return;
+                    toggleMaximize();
+                });
+
+                winEl.querySelectorAll('.resize-handle').forEach(function(handle) {
+                    handle.addEventListener('mousedown', function(e) {
+                        if (e.button !== 0 || state.maximized) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        var rect = getWindowRect(winEl);
+                        state.resize = {
+                            dir: handle.dataset.dir,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            origLeft: rect.left,
+                            origTop: rect.top,
+                            origWidth: rect.width,
+                            origHeight: rect.height
+                        };
+                    });
+                });
+
+                window.addEventListener('mousemove', function(e) {
+                    if (state.drag && !state.maximized) {
+                        var dx = e.clientX - state.drag.startX;
+                        var dy = e.clientY - state.drag.startY;
+                        applyWindowRect(winEl, {
+                            left: state.drag.origLeft + dx,
+                            top: state.drag.origTop + dy,
+                            width: state.drag.origWidth,
+                            height: state.drag.origHeight
+                        });
+                    }
+                    if (state.resize && !state.maximized) {
+                        var dx = e.clientX - state.resize.startX;
+                        var dy = e.clientY - state.resize.startY;
+                        var dir = state.resize.dir;
+                        var left = state.resize.origLeft;
+                        var top = state.resize.origTop;
+                        var width = state.resize.origWidth;
+                        var height = state.resize.origHeight;
+                        if (dir.indexOf('e') >= 0) width = Math.max(WIN_MIN_W, state.resize.origWidth + dx);
+                        if (dir.indexOf('w') >= 0) {
+                            width = Math.max(WIN_MIN_W, state.resize.origWidth - dx);
+                            left = state.resize.origLeft + state.resize.origWidth - width;
+                        }
+                        if (dir.indexOf('s') >= 0) height = Math.max(WIN_MIN_H, state.resize.origHeight + dy);
+                        if (dir.indexOf('n') >= 0) {
+                            height = Math.max(WIN_MIN_H, state.resize.origHeight - dy);
+                            top = state.resize.origTop + state.resize.origHeight - height;
+                        }
+                        applyWindowRect(winEl, { left: left, top: top, width: width, height: height });
+                    }
+                });
+
+                window.addEventListener('mouseup', function() {
+                    if (state.drag) {
+                        var r = getWindowRect(winEl);
+                        state.drag.origLeft = r.left;
+                        state.drag.origTop = r.top;
+                        state.drag.origWidth = r.width;
+                        state.drag.origHeight = r.height;
+                    }
+                    state.drag = null;
+                    state.resize = null;
+                });
+
+                return {
+                    toggleMaximize: toggleMaximize,
+                    setMaximized: setMaximized,
+                    center: function(w, h) { centerWindow(winEl, w, h); }
+                };
+            }
+
+            var mainWindowApi = setupFloatingWindow(diagramWindow, diagramWindowHeader, btnMaximize);
+            var pipWindowApi = setupFloatingWindow(pipFloat, pipFloatHeader, pipBtnMaximize);
+
+            window.toggleMaximizeWindow = function() {
+                mainWindowApi.toggleMaximize();
+            };
+
+            window.toggleMaximizePip = function() {
+                pipWindowApi.toggleMaximize();
+            };
 
             const DIAGRAM_CONTROLS_HTML =
                 '<div class="diagram-controls">' +
@@ -788,13 +1002,18 @@
                 if (!currentDiagramSVG) return;
 
                 currentDiagramName = diagramDiv.dataset.name || 'diagram';
+                diagramWindowTitle.textContent = currentDiagramName;
                 modalDiagram.innerHTML = currentDiagramSVG;
                 resetModalZoom();
+                if (!diagramWindow.classList.contains('maximized')) {
+                    mainWindowApi.center();
+                }
                 modal.classList.add('active');
             };
 
             window.closeModal = function() {
                 modal.classList.remove('active');
+                mainWindowApi.setMaximized(false);
                 currentDiagramSVG = null;
                 resetModalZoom();
             };
@@ -823,6 +1042,8 @@
             function openFloatingPiP(svgHtml, title) {
                 pipFloatTitle.textContent = title || 'Diagram';
                 pipFloatBody.innerHTML = svgHtml;
+                pipWindowApi.setMaximized(false);
+                pipWindowApi.center(520, 400);
                 pipFloat.classList.add('active');
             }
 
@@ -934,32 +1155,6 @@
                 applyModalTransform();
             }, { passive: false });
 
-            // Draggable floating PiP
-            (function initPipDrag() {
-                let dragging = false;
-                let offsetX = 0;
-                let offsetY = 0;
-                pipFloatHeader.addEventListener('mousedown', function(e) {
-                    if (e.target.closest('.pip-float-close')) return;
-                    dragging = true;
-                    const rect = pipFloat.getBoundingClientRect();
-                    offsetX = e.clientX - rect.left;
-                    offsetY = e.clientY - rect.top;
-                    pipFloat.style.right = 'auto';
-                    pipFloat.style.bottom = 'auto';
-                    pipFloat.style.left = rect.left + 'px';
-                    pipFloat.style.top = rect.top + 'px';
-                });
-                window.addEventListener('mousemove', function(e) {
-                    if (!dragging) return;
-                    pipFloat.style.left = Math.max(0, e.clientX - offsetX) + 'px';
-                    pipFloat.style.top = Math.max(0, e.clientY - offsetY) + 'px';
-                });
-                window.addEventListener('mouseup', function() {
-                    dragging = false;
-                });
-            })();
-
             window.downloadSVG = function() {
                 if (!currentDiagramSVG) return;
                 
@@ -1015,95 +1210,224 @@
                 return el.innerHTML;
             }
 
-            function buildExportBody() {
+            function sanitizeForHtmlEmbed(html) {
+                return html.replace(/<\/script/gi, '<\\/script');
+            }
+
+            function buildExportContent() {
                 const clone = preview.cloneNode(true);
+                const diagramData = {};
                 let diagramIndex = 0;
+
                 clone.querySelectorAll('.mermaid').forEach(function(div) {
                     const wrapper = document.createElement('div');
                     wrapper.className = 'diagram';
-                    const svgData = div.dataset.svg;
                     const name = div.dataset.name || 'diagram-' + (diagramIndex++);
                     wrapper.dataset.name = name;
+
+                    let svgData = div.dataset.svg;
                     wrapper.innerHTML = svgData || '';
                     const svg = wrapper.querySelector('svg');
                     if (svg) {
                         svg.querySelectorAll('foreignObject').forEach(function(fo) {
                             fo.setAttribute('overflow', 'visible');
                         });
-                        wrapper.dataset.svg = new XMLSerializer().serializeToString(svg);
-                    } else if (svgData) {
-                        wrapper.dataset.svg = svgData;
+                        svgData = new XMLSerializer().serializeToString(svg);
                     }
+                    if (svgData) {
+                        diagramData[name] = svgData;
+                    }
+
                     wrapper.insertAdjacentHTML('beforeend', DIAGRAM_CONTROLS_HTML);
                     div.replaceWith(wrapper);
                 });
-                return clone.innerHTML;
+
+                return {
+                    bodyHtml: clone.innerHTML,
+                    diagramData: diagramData
+                };
             }
 
             function getExportViewerScript() {
                 return [
-                    '(function(){',
-                    'var modal=document.getElementById("diagram-modal"),modalDiagram=document.getElementById("modal-diagram"),',
-                    'viewport=document.getElementById("modal-viewport"),zoomLevel=document.getElementById("zoom-level"),',
-                    'pipFloat=document.getElementById("pip-float"),pipBody=document.getElementById("pip-float-body"),',
-                    'pipTitle=document.getElementById("pip-float-title"),pipHeader=document.getElementById("pip-float-header");',
-                    'var currentSVG=null,currentName="diagram",scale=1,panX=0,panY=0,panning=false,sx,sy,ox,oy,pipWin=null;',
+                    'document.addEventListener("DOMContentLoaded",function(){',
+                    'var dataEl=document.getElementById("diagram-export-data");',
+                    'var diagramData={};',
+                    'try{diagramData=JSON.parse(dataEl.textContent||"{}")}catch(err){console.error("Diagram data parse error:",err)}',
+                    'document.querySelectorAll(".diagram").forEach(function(div){',
+                    'var n=div.dataset.name;if(n&&diagramData[n])div.dataset.svg=diagramData[n];',
+                    '});',
+                    'var modal=document.getElementById("diagram-modal");',
+                    'var win=document.getElementById("diagram-window");',
+                    'var winHeader=document.getElementById("diagram-window-header");',
+                    'var winTitle=document.getElementById("diagram-window-title");',
+                    'var btnMax=document.getElementById("btn-maximize");',
+                    'var modalDiagram=document.getElementById("modal-diagram");',
+                    'var viewport=document.getElementById("modal-viewport");',
+                    'var zoomLevel=document.getElementById("zoom-level");',
+                    'if(!modal||!win||!winHeader||!btnMax||!modalDiagram||!viewport||!zoomLevel){',
+                    'console.error("Diagram viewer elements missing");return;',
+                    '}',
+                    'var currentSVG=null,currentName="diagram",scale=1,panX=0,panY=0;',
+                    'var panning=false,sx,sy,ox,oy,pipWin=null;',
+                    'var MINW=420,MINH=300,winMax=false,winSaved=null,drag=null,resize=null;',
+                    'function clamp(l,t,w,h){',
+                    'w=Math.max(MINW,Math.min(w,innerWidth));h=Math.max(MINH,Math.min(h,innerHeight));',
+                    'l=Math.max(0,Math.min(l,innerWidth-w));t=Math.max(0,Math.min(t,innerHeight-h));',
+                    'return{l:l,t:t,w:w,h:h};',
+                    '}',
+                    'function applyWin(el,r){var c=clamp(r.l,r.t,r.w,r.h);',
+                    'el.style.left=c.l+"px";el.style.top=c.t+"px";el.style.width=c.w+"px";el.style.height=c.h+"px";',
+                    'el.style.right="auto";el.style.bottom="auto";}',
+                    'function winRect(el){var r=el.getBoundingClientRect();',
+                    'return{l:r.left,t:r.top,w:r.width,h:r.height};}',
+                    'function centerWin(el,w,h){',
+                    'w=Math.min(w||960,innerWidth-24);h=Math.min(h||680,innerHeight-24);',
+                    'applyWin(el,{l:(innerWidth-w)/2,t:(innerHeight-h)/2,w:w,h:h});}',
+                    'function setMax(on){',
+                    'winMax=on;',
+                    'if(on){winSaved=winRect(win);win.classList.add("maximized");',
+                    'btnMax.innerHTML="\\u29C9";btnMax.title="Restore down";',
+                    '}else{win.classList.remove("maximized");if(winSaved)applyWin(win,winSaved);',
+                    'btnMax.innerHTML="\\u25A1";btnMax.title="Maximize";}',
+                    '}',
+                    'window.toggleMaximizeWindow=function(){setMax(!winMax);};',
+                    'function getDiagram(el){return el&&el.closest?el.closest(".diagram"):el;}',
+                    'function applyZoom(){',
+                    'modalDiagram.style.transform="translate("+panX+"px,"+panY+"px) scale("+scale+")";',
+                    'zoomLevel.textContent=Math.round(scale*100)+"%";',
+                    '}',
+                    'function resetZoom(){scale=1;panX=0;panY=0;applyZoom();}',
+                    'window.modalZoomIn=function(){scale=Math.min(scale*1.25,5);applyZoom();};',
+                    'window.modalZoomOut=function(){scale=Math.max(scale/1.25,0.25);applyZoom();};',
+                    'window.resetModalZoom=resetZoom;',
+                    'window.zoomDiagram=function(el){',
+                    'var c=getDiagram(el);if(!c)return;',
+                    'var svg=c.dataset.svg;if(!svg)return;',
+                    'currentSVG=svg;currentName=c.dataset.name||"diagram";',
+                    'winTitle.textContent=currentName;',
+                    'modalDiagram.innerHTML=currentSVG;',
+                    'resetZoom();',
+                    'if(!winMax)centerWin(win);',
+                    'modal.classList.add("active");',
+                    '};',
+                    'window.closeModal=function(){',
+                    'modal.classList.remove("active");setMax(false);currentSVG=null;resetZoom();',
+                    '};',
+                    'window.openPiPFromModal=function(){',
+                    'if(currentSVG)openPiP({dataset:{svg:currentSVG,name:currentName}});',
+                    '};',
                     'function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML;}',
-                    'function getEl(el){return el&&el.closest?el.closest(".diagram"):el;}',
-                    'function applyT(){modalDiagram.style.transform="translate("+panX+"px,"+panY+"px) scale("+scale+")";zoomLevel.textContent=Math.round(scale*100)+"%";}',
-                    'function resetZ(){scale=1;panX=panY=0;applyT();}',
-                    'window.closeModal=function(){modal.classList.remove("active");currentSVG=null;resetZ();};',
-                    'window.modalZoomIn=function(){scale=Math.min(scale*1.25,5);applyT();};',
-                    'window.modalZoomOut=function(){scale=Math.max(scale/1.25,0.25);applyT();};',
-                    'window.resetModalZoom=resetZ;',
-                    'window.zoomDiagram=function(el){var c=getEl(el);if(!c)return;currentSVG=c.dataset.svg;currentName=c.dataset.name||"diagram";if(!currentSVG)return;modalDiagram.innerHTML=currentSVG;resetZ();modal.classList.add("active");};',
-                    'window.openPiPFromModal=function(){if(currentSVG)openPiP({dataset:{svg:currentSVG,name:currentName}});};',
-                    'window.closeFloatingPiP=function(){pipFloat.classList.remove("active");pipBody.innerHTML="";};',
-                    'async function openPiP(el){var c=getEl(el);if(!c||!c.dataset.svg)return;var t=c.dataset.name||"Diagram";',
-                    'if(window.documentPictureInPicture){try{if(pipWin&&!pipWin.closed)pipWin.close();',
-                    'pipWin=await documentPictureInPicture.requestWindow({width:480,height:360});',
-                    'pipWin.document.body.style.margin="0";pipWin.document.body.innerHTML="<style>body{margin:0;padding:12px}svg{max-width:100%}</style><h1 style=\\"font:600 14px system-ui\\">"+esc(t)+"</h1>"+c.dataset.svg;',
-                    'pipWin.addEventListener("pagehide",function(){pipWin=null;});return;}catch(e){}}',
-                    'pipTitle.textContent=t;pipBody.innerHTML=c.dataset.svg;pipFloat.classList.add("active");}',
-                    'document.body.addEventListener("click",function(e){var b=e.target.closest(".diagram-btn");if(!b)return;',
-                    'var c=getEl(b);if(!c)return;var a=b.dataset.action;if(a==="zoom")zoomDiagram(c);else if(a==="pip")openPiP(c);',
-                    'else if(a==="svg"){var blob=new Blob([c.dataset.svg],{type:"image/svg+xml"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=(c.dataset.name||"diagram")+".svg";l.click();URL.revokeObjectURL(u);}});',
-                    'viewport.addEventListener("wheel",function(e){if(!modal.classList.contains("active"))return;e.preventDefault();scale=Math.min(Math.max(scale*(e.deltaY>0?0.9:1.1),0.25),5);applyT();},{passive:false});',
-                    'viewport.addEventListener("mousedown",function(e){if(e.button!==0)return;panning=true;sx=e.clientX;sy=e.clientY;ox=panX;oy=panY;viewport.classList.add("panning");});',
-                    'window.addEventListener("mousemove",function(e){if(!panning)return;panX=ox+(e.clientX-sx);panY=oy+(e.clientY-sy);applyT();});',
-                    'window.addEventListener("mouseup",function(){panning=false;viewport.classList.remove("panning");});',
-                    'modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});',
-                    'document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeModal();closeFloatingPiP();}});',
-                    'var drag=false,dx,dy;pipHeader.addEventListener("mousedown",function(e){if(e.target.closest(".pip-float-close"))return;',
-                    'drag=true;var r=pipFloat.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;pipFloat.style.right=pipFloat.style.bottom="auto";',
-                    'pipFloat.style.left=r.left+"px";pipFloat.style.top=r.top+"px";});',
-                    'window.addEventListener("mousemove",function(e){if(!drag)return;pipFloat.style.left=Math.max(0,e.clientX-dx)+"px";pipFloat.style.top=Math.max(0,e.clientY-dy)+"px";});',
-                    'window.addEventListener("mouseup",function(){drag=false;});',
-                    'document.querySelectorAll(".diagram svg").forEach(function(svg){svg.style.cursor="zoom-in";svg.addEventListener("click",function(e){if(e.target.closest(".diagram-controls"))return;zoomDiagram(svg.closest(".diagram"));});});',
-                    '})();'
-                ].join('');
+                    'async function openPiP(el){',
+                    'var c=getDiagram(el);if(!c||!c.dataset.svg)return;',
+                    'var t=c.dataset.name||"Diagram";',
+                    'if(!window.documentPictureInPicture)return;',
+                    'try{',
+                    'if(pipWin&&!pipWin.closed)pipWin.close();',
+                    'pipWin=await documentPictureInPicture.requestWindow({width:960,height:720});',
+                    'pipWin.document.body.style.margin="0";',
+                    'pipWin.document.body.innerHTML="<style>body{margin:0;padding:12px}svg{max-width:100%;height:auto}</style>"+',
+                    '"<h1 style=\\"font:600 14px system-ui;margin:0 0 8px\\">"+esc(t)+"</h1>"+c.dataset.svg;',
+                    'pipWin.addEventListener("pagehide",function(){pipWin=null;});',
+                    '}catch(e){console.warn("PiP failed",e);}',
+                    '}',
+                    'document.body.addEventListener("click",function(e){',
+                    'var btn=e.target.closest(".diagram-btn");if(!btn)return;',
+                    'var c=getDiagram(btn);if(!c)return;',
+                    'var a=btn.dataset.action;',
+                    'if(a==="zoom")window.zoomDiagram(c);',
+                    'else if(a==="pip")openPiP(c);',
+                    'else if(a==="svg"&&c.dataset.svg){',
+                    'var blob=new Blob([c.dataset.svg],{type:"image/svg+xml"});',
+                    'var u=URL.createObjectURL(blob);var aEl=document.createElement("a");',
+                    'aEl.href=u;aEl.download=(c.dataset.name||"diagram")+".svg";aEl.click();',
+                    'URL.revokeObjectURL(u);',
+                    '}',
+                    '});',
+                    'winHeader.addEventListener("mousedown",function(e){',
+                    'if(e.button!==0||e.target.closest(".win-btn"))return;',
+                    'if(winMax){setMax(false);return;}',
+                    'var r=winRect(win);',
+                    'drag={sx:e.clientX,sy:e.clientY,l:r.l,t:r.t,w:r.w,h:r.h};',
+                    'e.preventDefault();',
+                    '});',
+                    'winHeader.addEventListener("dblclick",function(e){',
+                    'if(!e.target.closest(".win-btn"))setMax(!winMax);',
+                    '});',
+                    'win.querySelectorAll(".resize-handle").forEach(function(handle){',
+                    'handle.addEventListener("mousedown",function(e){',
+                    'if(winMax)return;e.preventDefault();e.stopPropagation();',
+                    'var r=winRect(win);',
+                    'resize={dir:handle.dataset.dir,sx:e.clientX,sy:e.clientY,l:r.l,t:r.t,w:r.w,h:r.h};',
+                    '});',
+                    '});',
+                    'window.addEventListener("mousemove",function(e){',
+                    'if(drag&&!winMax){',
+                    'applyWin(win,{l:drag.l+(e.clientX-drag.sx),t:drag.t+(e.clientY-drag.sy),w:drag.w,h:drag.h});',
+                    '}',
+                    'if(resize&&!winMax){',
+                    'var dx=e.clientX-resize.sx,dy=e.clientY-resize.sy,dir=resize.dir;',
+                    'var l=resize.l,t=resize.t,w=resize.w,h=resize.h;',
+                    'if(dir.indexOf("e")>=0)w=Math.max(MINW,resize.w+dx);',
+                    'if(dir.indexOf("w")>=0){w=Math.max(MINW,resize.w-dx);l=resize.l+resize.w-w;}',
+                    'if(dir.indexOf("s")>=0)h=Math.max(MINH,resize.h+dy);',
+                    'if(dir.indexOf("n")>=0){h=Math.max(MINH,resize.h-dy);t=resize.t+resize.h-h;}',
+                    'applyWin(win,{l:l,t:t,w:w,h:h});',
+                    '}',
+                    'if(panning){panX=ox+(e.clientX-sx);panY=oy+(e.clientY-sy);applyZoom();}',
+                    '});',
+                    'window.addEventListener("mouseup",function(){',
+                    'drag=null;resize=null;panning=false;viewport.classList.remove("panning");',
+                    '});',
+                    'viewport.addEventListener("wheel",function(e){',
+                    'if(!modal.classList.contains("active"))return;',
+                    'e.preventDefault();',
+                    'scale=Math.min(Math.max(scale*(e.deltaY>0?0.9:1.1),0.25),5);',
+                    'applyZoom();',
+                    '},{passive:false});',
+                    'viewport.addEventListener("mousedown",function(e){',
+                    'if(e.button!==0)return;panning=true;',
+                    'sx=e.clientX;sy=e.clientY;ox=panX;oy=panY;',
+                    'viewport.classList.add("panning");',
+                    '});',
+                    'modal.addEventListener("click",function(e){if(e.target===modal)window.closeModal();});',
+                    'document.addEventListener("keydown",function(e){if(e.key==="Escape")window.closeModal();});',
+                    'document.querySelectorAll(".diagram svg").forEach(function(svg){',
+                    'svg.style.cursor="zoom-in";',
+                    'svg.addEventListener("click",function(e){',
+                    'if(e.target.closest(".diagram-controls"))return;',
+                    'var d=svg.closest(".diagram");if(d)window.zoomDiagram(d);',
+                    '});',
+                    '});',
+                    'centerWin(win);',
+                    '});'
+                ].join('\n');
             }
 
             function getExportViewerMarkup() {
                 return [
-                    '<div id="diagram-modal" class="modal">',
-                    '<div class="modal-content"><button class="modal-close" type="button" onclick="closeModal()">×</button>',
-                    '<div class="modal-toolbar"><button type="button" onclick="modalZoomIn()">Zoom in</button>',
-                    '<button type="button" onclick="modalZoomOut()">Zoom out</button>',
-                    '<button type="button" onclick="resetModalZoom()">Reset</button>',
-                    '<span class="zoom-level" id="zoom-level">100%</span>',
+                    '<div id="diagram-modal" class="modal"><div id="diagram-window" class="diagram-window">',
+                    '<div class="diagram-window-header" id="diagram-window-header"><span class="diagram-window-title" id="diagram-window-title">Diagram</span>',
+                    '<div class="diagram-window-controls"><button type="button" class="win-btn" id="btn-maximize" onclick="toggleMaximizeWindow()" title="Maximize">&#9744;</button>',
+                    '<button type="button" class="win-btn" onclick="closeModal()" title="Close">&times;</button></div></div>',
+                    '<div class="diagram-window-body"><div class="modal-toolbar">',
+                    '<button type="button" onclick="modalZoomIn()">Zoom in</button><button type="button" onclick="modalZoomOut()">Zoom out</button>',
+                    '<button type="button" onclick="resetModalZoom()">Reset</button><span class="zoom-level" id="zoom-level">100%</span>',
                     '<button type="button" onclick="openPiPFromModal()">Picture in picture</button></div>',
                     '<div class="modal-diagram-viewport" id="modal-viewport"><div class="modal-diagram-inner" id="modal-diagram"></div></div>',
-                    '<p class="modal-hint">Scroll to zoom • Drag to pan • Esc to close</p></div></div>',
-                    '<div id="pip-float" class="pip-float"><div class="pip-float-header" id="pip-float-header">',
-                    '<span class="pip-float-title" id="pip-float-title">Diagram</span>',
-                    '<button type="button" class="pip-float-close" onclick="closeFloatingPiP()">×</button></div>',
-                    '<div class="pip-float-body" id="pip-float-body"></div></div>'
+                    '<p class="modal-hint">Drag title to move • Drag edges to resize • Maximize for full screen</p></div>',
+                    '<div class="resize-handle resize-n" data-dir="n"></div><div class="resize-handle resize-s" data-dir="s"></div>',
+                    '<div class="resize-handle resize-e" data-dir="e"></div><div class="resize-handle resize-w" data-dir="w"></div>',
+                    '<div class="resize-handle resize-ne" data-dir="ne"></div><div class="resize-handle resize-nw" data-dir="nw"></div>',
+                    '<div class="resize-handle resize-se" data-dir="se"></div><div class="resize-handle resize-sw" data-dir="sw"></div></div></div>'
                 ].join('');
             }
 
             window.exportHTML = function() {
-                const bodyContent = buildExportBody();
+                const exported = buildExportContent();
+                const bodyContent = sanitizeForHtmlEmbed(exported.bodyHtml);
+                const diagramDataJson = JSON.stringify(exported.diagramData)
+                    .replace(/</g, '\\u003c');
                 const exportTitle = escapeHtml(loadedFileName.title || 'Exported Markdown');
                 const viewerStyles = [
                     '.diagram{position:relative;margin:1.5rem 0;text-align:center;padding:1rem 1rem 2.5rem;border:1px solid #e9ecef;border-radius:6px;background:#fff;overflow-x:auto;overflow-y:visible}',
@@ -1113,25 +1437,34 @@
                     '.diagram-controls{position:absolute;top:.5rem;right:.5rem;display:flex;gap:.25rem;flex-wrap:wrap;justify-content:flex-end}',
                     '.diagram-btn{padding:.25rem .5rem;font-size:.7rem;background:#fff;color:#667eea;border:1px solid #667eea;border-radius:3px;cursor:pointer}',
                     '.diagram-btn:hover{background:#667eea;color:#fff}',
-                    '.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1000;justify-content:center;align-items:center}',
-                    '.modal.active{display:flex}',
-                    '.modal-content{position:relative;width:min(95vw,1200px);max-height:95vh;background:#fff;padding:1rem;border-radius:8px;display:flex;flex-direction:column}',
-                    '.modal-close{position:absolute;top:1rem;right:1rem;width:32px;height:32px;background:#667eea;color:#fff;border:none;border-radius:50%;cursor:pointer;z-index:10}',
-                    '.modal-toolbar{display:flex;flex-wrap:wrap;gap:.5rem;padding:0 2.5rem .75rem 0;border-bottom:1px solid #e9ecef;margin-bottom:.75rem}',
+                    '.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000}',
+                    '.modal.active{display:block}',
+                    '.diagram-window{position:fixed;display:flex;flex-direction:column;background:#fff;border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.35);border:1px solid #ced4da;min-width:420px;min-height:300px;z-index:1001;overflow:hidden}',
+                    '.diagram-window.maximized{top:0!important;left:0!important;width:100vw!important;height:100vh!important;border-radius:0}',
+                    '.diagram-window.maximized .resize-handle{display:none}',
+                    '.diagram-window-header{display:flex;align-items:center;justify-content:space-between;padding:.45rem .6rem;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:move;user-select:none}',
+                    '.diagram-window-title{font-size:.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}',
+                    '.diagram-window-controls{display:flex;gap:.25rem}',
+                    '.win-btn{width:28px;height:24px;border:none;border-radius:4px;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}',
+                    '.diagram-window-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:.75rem;overflow:hidden}',
+                    '.modal-toolbar{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:.75rem;border-bottom:1px solid #e9ecef;margin-bottom:.75rem}',
                     '.modal-toolbar button{padding:.375rem .75rem;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:.8rem}',
-                    '.modal-toolbar button:nth-child(2),.modal-toolbar button:nth-child(3){background:#6c757d}',
-                    '.zoom-level{font-size:.8rem;color:#6c757d;min-width:3.5rem;text-align:center;align-self:center}',
-                    '.modal-diagram-viewport{flex:1;min-height:200px;max-height:calc(95vh - 160px);overflow:hidden;background:#fafafa;border:1px solid #e9ecef;border-radius:6px;cursor:grab}',
+                    '.zoom-level{font-size:.8rem;color:#6c757d;min-width:3.5rem;text-align:center}',
+                    '.modal-diagram-viewport{flex:1;min-height:120px;overflow:hidden;background:#fafafa;border:1px solid #e9ecef;border-radius:6px;cursor:grab}',
                     '.modal-diagram-viewport.panning{cursor:grabbing}',
                     '.modal-diagram-inner{display:flex;align-items:center;justify-content:center;min-height:100%;padding:1rem;transform-origin:center}',
                     '.modal-hint{font-size:.75rem;color:#6c757d;margin-top:.5rem;text-align:center}',
-                    '.pip-float{display:none;position:fixed;bottom:1.5rem;right:1.5rem;width:min(420px,90vw);max-height:70vh;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:1100;flex-direction:column;border:1px solid #dee2e6}',
-                    '.pip-float.active{display:flex}',
-                    '.pip-float-header{display:flex;justify-content:space-between;padding:.5rem .75rem;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:move;font-size:.8rem;font-weight:600}',
-                    '.pip-float-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:24px;height:24px;border-radius:4px;cursor:pointer}',
-                    '.pip-float-body{overflow:auto;padding:.75rem;text-align:center}'
+                    '.resize-handle{position:absolute;z-index:30}',
+                    '.resize-n{top:-3px;left:8px;right:8px;height:6px;cursor:ns-resize}',
+                    '.resize-s{bottom:-3px;left:8px;right:8px;height:6px;cursor:ns-resize}',
+                    '.resize-e{top:8px;right:-3px;bottom:8px;width:6px;cursor:ew-resize}',
+                    '.resize-w{top:8px;left:-3px;bottom:8px;width:6px;cursor:ew-resize}',
+                    '.resize-ne{top:-4px;right:-4px;width:12px;height:12px;cursor:nesw-resize}',
+                    '.resize-nw{top:-4px;left:-4px;width:12px;height:12px;cursor:nwse-resize}',
+                    '.resize-se{bottom:-4px;right:-4px;width:12px;height:12px;cursor:nwse-resize}',
+                    '.resize-sw{bottom:-4px;left:-4px;width:12px;height:12px;cursor:nesw-resize}'
                 ].join('');
-                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>' + exportTitle + '</title>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 2rem; line-height: 1.7; color: #212529; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        h3 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }\n        p { margin: 0.75rem 0; }\n        ul, ol { margin: 0.75rem 0; padding-left: 2rem; }\n        blockquote { border-left: 4px solid #667eea; padding-left: 1rem; margin: 1rem 0; color: #6c757d; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; font-family: Monaco, Menlo, monospace; font-size: 0.9em; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        pre code { background: none; color: inherit; padding: 0; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; text-align: left; }\n        th { background: #f8f9fa; font-weight: 600; }\n        a { color: #667eea; text-decoration: none; }\n        a:hover { text-decoration: underline; }\n        ' + viewerStyles + '\n    </style>\n</head>\n<body>\n' + bodyContent + '\n' + getExportViewerMarkup() + '\n<script>\n' + getExportViewerScript() + '\n<\/script>\n</body>\n</html>';
+                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>' + exportTitle + '</title>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 2rem; line-height: 1.7; color: #212529; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        h3 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }\n        p { margin: 0.75rem 0; }\n        ul, ol { margin: 0.75rem 0; padding-left: 2rem; }\n        blockquote { border-left: 4px solid #667eea; padding-left: 1rem; margin: 1rem 0; color: #6c757d; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; font-family: Monaco, Menlo, monospace; font-size: 0.9em; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        pre code { background: none; color: inherit; padding: 0; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; text-align: left; }\n        th { background: #f8f9fa; font-weight: 600; }\n        a { color: #667eea; text-decoration: none; }\n        a:hover { text-decoration: underline; }\n        ' + viewerStyles + '\n    </style>\n</head>\n<body>\n' + bodyContent + '\n' + getExportViewerMarkup() + '\n<script type="application/json" id="diagram-export-data">' + diagramDataJson + '<\/script>\n<script>\n' + getExportViewerScript() + '\n<\/script>\n</body>\n</html>';
 
                 const blob = new Blob([htmlContent], { type: 'text/html' });
                 const url = URL.createObjectURL(blob);
