@@ -101,6 +101,31 @@
             background: #5a6268;
         }
 
+        .file-input-hidden {
+            position: absolute;
+            width: 0;
+            height: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .loaded-file-name {
+            font-weight: 400;
+            color: #6c757d;
+            font-size: 0.75rem;
+            max-width: 12rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .editor-pane.drag-over textarea {
+            background: #eef2ff;
+            outline: 2px dashed #667eea;
+            outline-offset: -4px;
+        }
+
         textarea {
             flex: 1;
             padding: 1.5rem;
@@ -338,19 +363,21 @@
     <div class="container">
         <div class="header">
             <h1>Markdown + Mermaid Renderer</h1>
-            <p>Write markdown with embedded Mermaid diagrams • Click diagrams to zoom • Export as SVG</p>
+            <p>Write markdown, upload a local file, or drag and drop • Mermaid diagrams • Export as SVG</p>
         </div>
 
         <div class="editor-container">
             <div class="editor-pane">
                 <div class="pane-header">
-                    Editor
+                    <span>Editor <span class="loaded-file-name" id="loaded-file-name" title=""></span></span>
                     <div class="button-group">
+                        <input type="file" id="file-upload" class="file-input-hidden" accept=".md,.markdown,.mdown,.txt,.mkd,text/markdown,text/plain">
+                        <button type="button" onclick="document.getElementById('file-upload').click()">Upload File</button>
                         <button class="secondary" onclick="loadExample()">Load Example</button>
                         <button class="secondary" onclick="clearEditor()">Clear</button>
                     </div>
                 </div>
-                <textarea id="markdown-input" placeholder="# Start writing markdown here..."></textarea>
+                <textarea id="markdown-input" placeholder="# Start writing markdown here...&#10;&#10;Or use Upload File / drag and drop a .md file"></textarea>
             </div>
 
             <div class="preview-pane">
@@ -385,10 +412,71 @@
             const preview = document.getElementById('preview');
             const modal = document.getElementById('diagram-modal');
             const modalDiagram = document.getElementById('modal-diagram');
+            const fileUpload = document.getElementById('file-upload');
+            const loadedFileName = document.getElementById('loaded-file-name');
+            const editorPane = document.querySelector('.editor-pane');
             let renderTimeout;
             let mermaidId = 0;
             let currentDiagramSVG = null;
             let currentDiagramName = 'diagram';
+
+            function setLoadedFileName(name) {
+                if (name) {
+                    loadedFileName.textContent = '• ' + name;
+                    loadedFileName.title = name;
+                } else {
+                    loadedFileName.textContent = '';
+                    loadedFileName.title = '';
+                }
+            }
+
+            function loadFileContent(file) {
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    input.value = e.target.result;
+                    setLoadedFileName(file.name);
+                    renderMarkdown();
+                };
+                reader.onerror = function() {
+                    alert('Could not read file: ' + file.name);
+                };
+                reader.readAsText(file);
+            }
+
+            fileUpload.addEventListener('change', function() {
+                const file = fileUpload.files[0];
+                if (file) {
+                    loadFileContent(file);
+                }
+                fileUpload.value = '';
+            });
+
+            editorPane.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                editorPane.classList.add('drag-over');
+            });
+
+            editorPane.addEventListener('dragleave', function(e) {
+                if (!editorPane.contains(e.relatedTarget)) {
+                    editorPane.classList.remove('drag-over');
+                }
+            });
+
+            editorPane.addEventListener('drop', function(e) {
+                e.preventDefault();
+                editorPane.classList.remove('drag-over');
+                const file = e.dataTransfer.files[0];
+                if (!file) return;
+                const ext = file.name.split('.').pop().toLowerCase();
+                const allowed = ['md', 'markdown', 'mdown', 'txt', 'mkd'];
+                if (!allowed.includes(ext) && !file.type.startsWith('text/')) {
+                    alert('Please drop a markdown or text file (.md, .markdown, .txt)');
+                    return;
+                }
+                loadFileContent(file);
+            });
 
             marked.setOptions({
                 breaks: true,
@@ -514,6 +602,7 @@
             });
 
             window.loadExample = function() {
+                setLoadedFileName('');
                 input.value = '# Markdown + Mermaid Example\n\n## Introduction\n\nThis is a **powerful** markdown renderer with *Mermaid diagram* support!\n\n**New Features:**\n- 🔍 Click any diagram to zoom\n- 💾 Export diagrams as SVG files\n- 🎨 Custom colors for diagrams\n\n## Mermaid Color Customization Guide\n\n### Method 1: Using classDef (Recommended)\n\nDefine custom classes with colors and apply them to nodes:\n\n```mermaid\ngraph TD\n    A[Start] --> B[Process]\n    B --> C[Decision]\n    C -->|Yes| D[Success]\n    C -->|No| E[Retry]\n    \n    classDef startStyle fill:#4CAF50,stroke:#2E7D32,stroke-width:3px,color:#fff\n    classDef processStyle fill:#2196F3,stroke:#1565C0,stroke-width:2px,color:#fff\n    classDef decisionStyle fill:#FF9800,stroke:#E65100,stroke-width:2px,color:#fff\n    classDef successStyle fill:#8BC34A,stroke:#558B2F,stroke-width:2px,color:#fff\n    classDef errorStyle fill:#F44336,stroke:#C62828,stroke-width:2px,color:#fff\n    \n    class A startStyle\n    class B processStyle\n    class C decisionStyle\n    class D successStyle\n    class E errorStyle\n```\n\n### Method 2: Inline Styling\n\nApply styles directly to individual nodes:\n\n```mermaid\ngraph LR\n    A[Red Node]:::redBox --> B[Blue Node]:::blueBox\n    B --> C[Green Node]:::greenBox\n    C --> D[Purple Node]:::purpleBox\n    \n    classDef redBox fill:#ff6b6b,stroke:#c92a2a,stroke-width:3px,color:#fff\n    classDef blueBox fill:#4dabf7,stroke:#1971c2,stroke-width:3px,color:#fff\n    classDef greenBox fill:#51cf66,stroke:#2f9e44,stroke-width:3px,color:#fff\n    classDef purpleBox fill:#cc5de8,stroke:#9c36b5,stroke-width:3px,color:#fff\n```\n\n### Method 3: Gradient Backgrounds\n\n```mermaid\ngraph TD\n    A[Gradient Start] --> B[Gradient Middle] --> C[Gradient End]\n    \n    style A fill:#667eea,stroke:#764ba2,stroke-width:4px,color:#fff\n    style B fill:#f093fb,stroke:#f5576c,stroke-width:4px,color:#fff\n    style C fill:#4facfe,stroke:#00f2fe,stroke-width:4px,color:#fff\n```\n\n### Method 4: Sequence Diagram Colors\n\n```mermaid\nsequenceDiagram\n    participant U as User\n    participant A as App\n    participant D as Database\n    participant S as Server\n    \n    rect rgb(200, 240, 255)\n    Note right of U: Login Process\n    U->>A: Enter credentials\n    A->>S: Validate\n    end\n    \n    rect rgb(255, 240, 200)\n    Note right of A: Data Fetch\n    S->>D: Query data\n    D-->>S: Return results\n    end\n    \n    rect rgb(200, 255, 200)\n    Note right of S: Response\n    S-->>A: Send data\n    A-->>U: Display\n    end\n```\n\n### Method 5: Pie Chart with Colors\n\n```mermaid\npie title Project Time Distribution\n    "Development" : 45\n    "Testing" : 25\n    "Documentation" : 15\n    "Meetings" : 15\n```\n\n### Method 6: State Diagram with Custom Colors\n\n```mermaid\nstateDiagram-v2\n    [*] --> Idle\n    Idle --> Processing: Start\n    Processing --> Success: Complete\n    Processing --> Error: Failed\n    Error --> Idle: Reset\n    Success --> [*]\n    \n    style Idle fill:#e3f2fd,stroke:#1976d2,stroke-width:2px\n    style Processing fill:#fff3e0,stroke:#f57c00,stroke-width:2px\n    style Success fill:#e8f5e9,stroke:#388e3c,stroke-width:3px\n    style Error fill:#ffebee,stroke:#d32f2f,stroke-width:3px\n```\n\n### Method 7: Class Diagram with Themes\n\n```mermaid\nclassDiagram\n    class User {\n        +String name\n        +String email\n        +login()\n        +logout()\n    }\n    \n    class Admin {\n        +String permissions\n        +manageUsers()\n        +viewLogs()\n    }\n    \n    class Database {\n        +connect()\n        +query()\n        +disconnect()\n    }\n    \n    User <|-- Admin\n    Admin --> Database\n    \n    style User fill:#e1f5ff,stroke:#01579b,stroke-width:2px\n    style Admin fill:#fff9c4,stroke:#f57f17,stroke-width:2px\n    style Database fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px\n```\n\n## Color Tips\n\n**Hex Colors:** Use format `#RRGGBB` like `#667eea`\n**RGB Colors:** Use format `rgb(102, 126, 234)`\n**Named Colors:** Use CSS color names like `lightblue`, `coral`\n\n**Properties:**\n- `fill` - Background color\n- `stroke` - Border color\n- `stroke-width` - Border thickness (in px)\n- `color` - Text color\n\n## Table Example\n\n| Feature | Status | Priority |\n|---------|--------|----------|\n| Markdown | ✅ Complete | High |\n| Mermaid | ✅ Complete | High |\n| Zoom | ✅ Complete | High |\n| SVG Export | ✅ Complete | High |\n| Custom Colors | ✅ Complete | High |\n\n## Links\n\nCheck out [Mermaid Documentation](https://mermaid.js.org/) for more diagram types and styling options!';
                 renderMarkdown();
             };
@@ -522,17 +611,45 @@
                 if (confirm('Clear all content?')) {
                     input.value = '';
                     preview.innerHTML = '';
+                    setLoadedFileName('');
+                    fileUpload.value = '';
                 }
             };
 
+            function escapeHtml(text) {
+                const el = document.createElement('div');
+                el.textContent = text;
+                return el.innerHTML;
+            }
+
+            function buildExportBody() {
+                const clone = preview.cloneNode(true);
+                clone.querySelectorAll('.mermaid').forEach(function(div) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'diagram';
+                    if (div.dataset.svg) {
+                        wrapper.innerHTML = div.dataset.svg;
+                    } else {
+                        const svg = div.querySelector('svg');
+                        if (svg) {
+                            wrapper.appendChild(svg.cloneNode(true));
+                        }
+                    }
+                    div.replaceWith(wrapper);
+                });
+                return clone.innerHTML;
+            }
+
             window.exportHTML = function() {
-                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Exported Markdown</title>\n    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"><\/script>\n    <script>\n        mermaid.initialize({ startOnLoad: true });\n    <\/script>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 2rem auto; padding: 2rem; line-height: 1.7; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        .mermaid { margin: 1.5rem 0; text-align: center; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; }\n        th { background: #f8f9fa; }\n    </style>\n</head>\n<body>\n' + preview.innerHTML + '\n</body>\n</html>';
+                const bodyContent = buildExportBody();
+                const exportTitle = escapeHtml(loadedFileName.title || 'Exported Markdown');
+                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>' + exportTitle + '</title>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 2rem; line-height: 1.7; color: #212529; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        h3 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }\n        p { margin: 0.75rem 0; }\n        ul, ol { margin: 0.75rem 0; padding-left: 2rem; }\n        blockquote { border-left: 4px solid #667eea; padding-left: 1rem; margin: 1rem 0; color: #6c757d; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; font-family: Monaco, Menlo, monospace; font-size: 0.9em; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        pre code { background: none; color: inherit; padding: 0; }\n        .diagram { margin: 1.5rem 0; text-align: center; padding: 1rem; border: 1px solid #e9ecef; border-radius: 6px; overflow-x: auto; }\n        .diagram svg { max-width: 100%; height: auto; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; text-align: left; }\n        th { background: #f8f9fa; font-weight: 600; }\n        a { color: #667eea; text-decoration: none; }\n        a:hover { text-decoration: underline; }\n    </style>\n</head>\n<body>\n' + bodyContent + '\n</body>\n</html>';
 
                 const blob = new Blob([htmlContent], { type: 'text/html' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'markdown-export.html';
+                a.download = (loadedFileName.title ? loadedFileName.title.replace(/\.[^.]+$/, '') : 'markdown-export') + '.html';
                 a.click();
                 URL.revokeObjectURL(url);
             };
