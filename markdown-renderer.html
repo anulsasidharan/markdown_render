@@ -7,7 +7,8 @@
     <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
     <style>
-        * {
+        /* Reset UI only — skip descendants of SVG so Mermaid label HTML keeps its layout */
+        *:not(svg):not(svg *) {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -238,7 +239,7 @@
             text-decoration: underline;
         }
 
-        .mermaid {
+        .mermaid, .diagram {
             margin: 1.5rem 0;
             text-align: center;
             background: white;
@@ -248,39 +249,59 @@
             position: relative;
             cursor: zoom-in;
             transition: box-shadow 0.2s;
+            overflow-x: auto;
+            overflow-y: visible;
         }
 
-        .mermaid:hover {
+        .mermaid:hover, .diagram:hover {
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
         }
 
-        .mermaid-controls {
+        .mermaid svg, .diagram svg {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Allow label text to extend past foreignObject box without clipping descenders */
+        .mermaid svg foreignObject,
+        .diagram svg foreignObject {
+            overflow: visible;
+        }
+
+        .diagram-controls {
             position: absolute;
             top: 0.5rem;
             right: 0.5rem;
-            display: none;
+            display: flex;
+            flex-wrap: wrap;
             gap: 0.25rem;
             z-index: 10;
+            max-width: calc(100% - 1rem);
+            justify-content: flex-end;
         }
 
-        .mermaid:hover .mermaid-controls {
-            display: flex;
-        }
-
-        .mermaid-btn {
+        .diagram-btn {
             padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             background: rgba(255, 255, 255, 0.95);
             color: #667eea;
             border: 1px solid #667eea;
             border-radius: 3px;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
         }
 
-        .mermaid-btn:hover {
+        .diagram-btn:hover {
             background: #667eea;
             color: white;
+        }
+
+        .diagram-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         /* Modal styles */
@@ -309,12 +330,13 @@
 
         .modal-content {
             position: relative;
-            max-width: 95vw;
+            width: min(95vw, 1200px);
             max-height: 95vh;
             background: white;
-            padding: 2rem;
+            padding: 1rem 1rem 1.25rem;
             border-radius: 8px;
-            overflow: auto;
+            display: flex;
+            flex-direction: column;
             animation: zoomIn 0.2s;
         }
 
@@ -346,16 +368,137 @@
             background: #5568d3;
         }
 
-        .modal-diagram {
+        .modal-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            padding: 0 2.5rem 0.75rem 0;
+            border-bottom: 1px solid #e9ecef;
+            margin-bottom: 0.75rem;
+        }
+
+        .modal-toolbar .zoom-level {
+            font-size: 0.8rem;
+            color: #6c757d;
+            min-width: 3.5rem;
             text-align: center;
+        }
+
+        .modal-diagram-viewport {
+            flex: 1;
+            min-height: 200px;
+            max-height: calc(95vh - 180px);
+            overflow: hidden;
+            background: #fafafa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            cursor: grab;
+            touch-action: none;
+            position: relative;
+        }
+
+        .modal-diagram-viewport.panning {
+            cursor: grabbing;
+        }
+
+        .modal-diagram-inner {
+            transform-origin: center center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100%;
             padding: 1rem;
+            will-change: transform;
+        }
+
+        .modal-diagram-inner svg {
+            max-width: none;
+            height: auto;
+        }
+
+        .modal-hint {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 0.5rem;
+            text-align: center;
         }
 
         .modal-actions {
-            margin-top: 1rem;
+            margin-top: 0.75rem;
             text-align: center;
-            padding-top: 1rem;
+            padding-top: 0.75rem;
             border-top: 1px solid #e9ecef;
+        }
+
+        /* Floating PiP fallback */
+        .pip-float {
+            display: none;
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: min(420px, 90vw);
+            max-height: 70vh;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+            z-index: 1100;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+
+        .pip-float.active {
+            display: flex;
+        }
+
+        .pip-float-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: move;
+            user-select: none;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .pip-float-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pip-float-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .pip-float-close:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .pip-float-body {
+            overflow: auto;
+            padding: 0.75rem;
+            text-align: center;
+            flex: 1;
+        }
+
+        .pip-float-body svg {
+            max-width: 100%;
+            height: auto;
         }
     </style>
 </head>
@@ -363,7 +506,7 @@
     <div class="container">
         <div class="header">
             <h1>Markdown + Mermaid Renderer</h1>
-            <p>Write markdown, upload a local file, or drag and drop • Mermaid diagrams • Export as SVG</p>
+            <p>Upload markdown • Zoom & pan diagrams • Picture-in-picture • Export HTML</p>
         </div>
 
         <div class="editor-container">
@@ -393,25 +536,57 @@
     <!-- Modal for zoomed diagram -->
     <div id="diagram-modal" class="modal">
         <div class="modal-content">
-            <button class="modal-close" onclick="closeModal()">×</button>
-            <div class="modal-diagram" id="modal-diagram"></div>
+            <button class="modal-close" type="button" onclick="closeModal()" aria-label="Close">×</button>
+            <div class="modal-toolbar">
+                <button type="button" class="secondary" onclick="modalZoomIn()">Zoom in</button>
+                <button type="button" class="secondary" onclick="modalZoomOut()">Zoom out</button>
+                <button type="button" class="secondary" onclick="resetModalZoom()">Reset</button>
+                <span class="zoom-level" id="zoom-level">100%</span>
+                <button type="button" onclick="openPiPFromModal()">Picture in picture</button>
+            </div>
+            <div class="modal-diagram-viewport" id="modal-viewport">
+                <div class="modal-diagram-inner" id="modal-diagram"></div>
+            </div>
+            <p class="modal-hint">Scroll to zoom • Drag to pan • Esc to close</p>
             <div class="modal-actions">
-                <button onclick="downloadSVG()">Download SVG</button>
+                <button type="button" onclick="downloadSVG()">Download SVG</button>
             </div>
         </div>
     </div>
 
+    <!-- Floating PiP (fallback when browser PiP API unavailable) -->
+    <div id="pip-float" class="pip-float" aria-label="Picture in picture">
+        <div class="pip-float-header" id="pip-float-header">
+            <span class="pip-float-title" id="pip-float-title">Diagram</span>
+            <button type="button" class="pip-float-close" onclick="closeFloatingPiP()" aria-label="Close">×</button>
+        </div>
+        <div class="pip-float-body" id="pip-float-body"></div>
+    </div>
+
     <script>
         window.addEventListener('load', function() {
-            mermaid.initialize({ 
+            mermaid.initialize({
                 startOnLoad: false,
                 theme: 'default'
             });
+
+            function storeDiagramSvg(container, svg) {
+                svg.querySelectorAll('foreignObject').forEach(function(fo) {
+                    fo.setAttribute('overflow', 'visible');
+                });
+                container.dataset.svg = new XMLSerializer().serializeToString(svg);
+            }
 
             const input = document.getElementById('markdown-input');
             const preview = document.getElementById('preview');
             const modal = document.getElementById('diagram-modal');
             const modalDiagram = document.getElementById('modal-diagram');
+            const modalViewport = document.getElementById('modal-viewport');
+            const zoomLevelEl = document.getElementById('zoom-level');
+            const pipFloat = document.getElementById('pip-float');
+            const pipFloatBody = document.getElementById('pip-float-body');
+            const pipFloatTitle = document.getElementById('pip-float-title');
+            const pipFloatHeader = document.getElementById('pip-float-header');
             const fileUpload = document.getElementById('file-upload');
             const loadedFileName = document.getElementById('loaded-file-name');
             const editorPane = document.querySelector('.editor-pane');
@@ -419,6 +594,73 @@
             let mermaidId = 0;
             let currentDiagramSVG = null;
             let currentDiagramName = 'diagram';
+            let modalScale = 1;
+            let modalPanX = 0;
+            let modalPanY = 0;
+            let isPanning = false;
+            let panStartX = 0;
+            let panStartY = 0;
+            let panOriginX = 0;
+            let panOriginY = 0;
+            let documentPiPWindow = null;
+
+            const DIAGRAM_CONTROLS_HTML =
+                '<div class="diagram-controls">' +
+                '<button type="button" class="diagram-btn" data-action="zoom">Zoom</button>' +
+                '<button type="button" class="diagram-btn" data-action="pip">PiP</button>' +
+                '<button type="button" class="diagram-btn" data-action="svg">SVG</button>' +
+                '</div>';
+
+            function getDiagramContainer(el) {
+                if (!el) return null;
+                return el.closest ? el.closest('.mermaid, .diagram') : el;
+            }
+
+            function updateZoomLabel() {
+                zoomLevelEl.textContent = Math.round(modalScale * 100) + '%';
+            }
+
+            function applyModalTransform() {
+                modalDiagram.style.transform =
+                    'translate(' + modalPanX + 'px, ' + modalPanY + 'px) scale(' + modalScale + ')';
+                updateZoomLabel();
+            }
+
+            function resetModalZoom() {
+                modalScale = 1;
+                modalPanX = 0;
+                modalPanY = 0;
+                applyModalTransform();
+            }
+
+            window.modalZoomIn = function() {
+                modalScale = Math.min(modalScale * 1.25, 5);
+                applyModalTransform();
+            };
+
+            window.modalZoomOut = function() {
+                modalScale = Math.max(modalScale / 1.25, 0.25);
+                applyModalTransform();
+            };
+
+            window.resetModalZoom = resetModalZoom;
+
+            function attachDiagramControls(container) {
+                if (!container || container.querySelector('.diagram-controls')) return;
+                container.insertAdjacentHTML('beforeend', DIAGRAM_CONTROLS_HTML);
+            }
+
+            preview.addEventListener('click', function(e) {
+                const btn = e.target.closest('.diagram-btn');
+                if (!btn) return;
+                e.stopPropagation();
+                const container = getDiagramContainer(btn);
+                if (!container) return;
+                const action = btn.dataset.action;
+                if (action === 'zoom') zoomDiagram(container);
+                else if (action === 'pip') openPiP(container);
+                else if (action === 'svg') exportDiagramFromContainer(container);
+            });
 
             function setLoadedFileName(name) {
                 if (name) {
@@ -507,23 +749,20 @@
                         const id = 'mermaid-' + (mermaidId++);
                         const svgCode = await mermaid.render(id, graphDefinition);
                         
-                        // Add controls
-                        const controls = document.createElement('div');
-                        controls.className = 'mermaid-controls';
-                        controls.innerHTML = '<button class="mermaid-btn" onclick="zoomDiagram(this)">🔍 Zoom</button>' +
-                                           '<button class="mermaid-btn" onclick="exportDiagramSVG(this)">💾 SVG</button>';
-                        
                         div.innerHTML = svgCode.svg;
-                        div.appendChild(controls);
-                        
-                        // Add click to zoom
-                        div.querySelector('svg').addEventListener('click', function() {
-                            zoomDiagram(div);
-                        });
-                        
-                        // Store SVG data
-                        div.dataset.svg = svgCode.svg;
                         div.dataset.name = 'diagram-' + i;
+                        attachDiagramControls(div);
+                        const svg = div.querySelector('svg');
+                        if (svg) {
+                            storeDiagramSvg(div, svg);
+                            svg.style.cursor = 'zoom-in';
+                            svg.addEventListener('click', function(e) {
+                                if (e.target.closest('.diagram-controls')) return;
+                                zoomDiagram(div);
+                            });
+                        } else {
+                            div.dataset.svg = svgCode.svg;
+                        }
                     }
                 } catch (error) {
                     console.error('Mermaid error:', error);
@@ -536,37 +775,190 @@
             });
 
             window.zoomDiagram = function(element) {
-                const diagramDiv = element.closest ? element.closest('.mermaid') : element;
+                const diagramDiv = getDiagramContainer(element);
                 if (!diagramDiv) return;
-                
+
                 currentDiagramSVG = diagramDiv.dataset.svg;
+                if (!currentDiagramSVG) {
+                    const svg = diagramDiv.querySelector('svg');
+                    if (svg) {
+                        currentDiagramSVG = new XMLSerializer().serializeToString(svg);
+                    }
+                }
+                if (!currentDiagramSVG) return;
+
                 currentDiagramName = diagramDiv.dataset.name || 'diagram';
-                
                 modalDiagram.innerHTML = currentDiagramSVG;
+                resetModalZoom();
                 modal.classList.add('active');
             };
 
             window.closeModal = function() {
                 modal.classList.remove('active');
                 currentDiagramSVG = null;
+                resetModalZoom();
             };
 
-            window.exportDiagramSVG = function(button) {
-                const diagramDiv = button.closest('.mermaid');
-                if (!diagramDiv) return;
-                
-                const svg = diagramDiv.querySelector('svg');
-                if (!svg) return;
-                
-                const svgData = new XMLSerializer().serializeToString(svg);
+            function exportDiagramFromContainer(container) {
+                if (!container) return;
+                let svgData = container.dataset.svg;
+                if (!svgData) {
+                    const svg = container.querySelector('svg');
+                    if (!svg) return;
+                    svgData = new XMLSerializer().serializeToString(svg);
+                }
                 const blob = new Blob([svgData], { type: 'image/svg+xml' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = (diagramDiv.dataset.name || 'diagram') + '.svg';
+                a.download = (container.dataset.name || 'diagram') + '.svg';
                 a.click();
                 URL.revokeObjectURL(url);
+            }
+
+            window.exportDiagramSVG = function(button) {
+                exportDiagramFromContainer(getDiagramContainer(button));
             };
+
+            function openFloatingPiP(svgHtml, title) {
+                pipFloatTitle.textContent = title || 'Diagram';
+                pipFloatBody.innerHTML = svgHtml;
+                pipFloat.classList.add('active');
+            }
+
+            window.closeFloatingPiP = function() {
+                pipFloat.classList.remove('active');
+                pipFloatBody.innerHTML = '';
+            };
+
+            async function openDocumentPiP(svgHtml, title) {
+                if (!window.documentPictureInPicture) return false;
+                try {
+                    if (documentPiPWindow && !documentPiPWindow.closed) {
+                        documentPiPWindow.close();
+                    }
+                    documentPiPWindow = await documentPictureInPicture.requestWindow({
+                        width: 480,
+                        height: 360
+                    });
+                    const doc = documentPiPWindow.document;
+                    doc.body.style.margin = '0';
+                    doc.body.style.background = '#fff';
+                    doc.body.innerHTML =
+                        '<style>body{margin:0;padding:12px;font-family:system-ui,sans-serif;}h1{font-size:14px;margin:0 0 8px;color:#495057;}svg{max-width:100%;height:auto;display:block;margin:0 auto;}</style>' +
+                        '<h1>' + escapeHtml(title || 'Diagram') + '</h1>' +
+                        svgHtml;
+                    documentPiPWindow.addEventListener('pagehide', function() {
+                        documentPiPWindow = null;
+                    });
+                    return true;
+                } catch (err) {
+                    if (err.name !== 'NotAllowedError') {
+                        console.warn('Document PiP failed:', err);
+                    }
+                    return false;
+                }
+            }
+
+            async function openPiP(element) {
+                const diagramDiv = getDiagramContainer(element);
+                if (!diagramDiv) return;
+
+                let svgHtml = diagramDiv.dataset.svg;
+                if (!svgHtml) {
+                    const svg = diagramDiv.querySelector('svg');
+                    if (svg) svgHtml = new XMLSerializer().serializeToString(svg);
+                }
+                if (!svgHtml) return;
+
+                const title = diagramDiv.dataset.name || 'Diagram';
+                const usedBrowserPiP = await openDocumentPiP(svgHtml, title);
+                if (!usedBrowserPiP) {
+                    openFloatingPiP(svgHtml, title);
+                }
+            }
+
+            window.openPiPFromModal = function() {
+                if (!currentDiagramSVG) return;
+                openPiP({ dataset: { svg: currentDiagramSVG, name: currentDiagramName } });
+            };
+
+            // Modal pan & wheel zoom
+            modalViewport.addEventListener('wheel', function(e) {
+                if (!modal.classList.contains('active')) return;
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                modalScale = Math.min(Math.max(modalScale * delta, 0.25), 5);
+                applyModalTransform();
+            }, { passive: false });
+
+            modalViewport.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return;
+                isPanning = true;
+                panStartX = e.clientX;
+                panStartY = e.clientY;
+                panOriginX = modalPanX;
+                panOriginY = modalPanY;
+                modalViewport.classList.add('panning');
+            });
+
+            window.addEventListener('mousemove', function(e) {
+                if (!isPanning) return;
+                modalPanX = panOriginX + (e.clientX - panStartX);
+                modalPanY = panOriginY + (e.clientY - panStartY);
+                applyModalTransform();
+            });
+
+            window.addEventListener('mouseup', function() {
+                isPanning = false;
+                modalViewport.classList.remove('panning');
+            });
+
+            // Touch pan
+            let touchId = null;
+            modalViewport.addEventListener('touchstart', function(e) {
+                if (e.touches.length !== 1) return;
+                touchId = e.touches[0].identifier;
+                panStartX = e.touches[0].clientX;
+                panStartY = e.touches[0].clientY;
+                panOriginX = modalPanX;
+                panOriginY = modalPanY;
+            }, { passive: true });
+
+            modalViewport.addEventListener('touchmove', function(e) {
+                const t = Array.from(e.touches).find(function(touch) { return touch.identifier === touchId; });
+                if (!t) return;
+                e.preventDefault();
+                modalPanX = panOriginX + (t.clientX - panStartX);
+                modalPanY = panOriginY + (t.clientY - panStartY);
+                applyModalTransform();
+            }, { passive: false });
+
+            // Draggable floating PiP
+            (function initPipDrag() {
+                let dragging = false;
+                let offsetX = 0;
+                let offsetY = 0;
+                pipFloatHeader.addEventListener('mousedown', function(e) {
+                    if (e.target.closest('.pip-float-close')) return;
+                    dragging = true;
+                    const rect = pipFloat.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                    pipFloat.style.right = 'auto';
+                    pipFloat.style.bottom = 'auto';
+                    pipFloat.style.left = rect.left + 'px';
+                    pipFloat.style.top = rect.top + 'px';
+                });
+                window.addEventListener('mousemove', function(e) {
+                    if (!dragging) return;
+                    pipFloat.style.left = Math.max(0, e.clientX - offsetX) + 'px';
+                    pipFloat.style.top = Math.max(0, e.clientY - offsetY) + 'px';
+                });
+                window.addEventListener('mouseup', function() {
+                    dragging = false;
+                });
+            })();
 
             window.downloadSVG = function() {
                 if (!currentDiagramSVG) return;
@@ -596,8 +988,9 @@
 
             // Close modal on ESC key
             document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape' && modal.classList.contains('active')) {
-                    closeModal();
+                if (e.key === 'Escape') {
+                    if (modal.classList.contains('active')) closeModal();
+                    if (pipFloat.classList.contains('active')) closeFloatingPiP();
                 }
             });
 
@@ -624,26 +1017,121 @@
 
             function buildExportBody() {
                 const clone = preview.cloneNode(true);
+                let diagramIndex = 0;
                 clone.querySelectorAll('.mermaid').forEach(function(div) {
                     const wrapper = document.createElement('div');
                     wrapper.className = 'diagram';
-                    if (div.dataset.svg) {
-                        wrapper.innerHTML = div.dataset.svg;
-                    } else {
-                        const svg = div.querySelector('svg');
-                        if (svg) {
-                            wrapper.appendChild(svg.cloneNode(true));
-                        }
+                    const svgData = div.dataset.svg;
+                    const name = div.dataset.name || 'diagram-' + (diagramIndex++);
+                    wrapper.dataset.name = name;
+                    wrapper.innerHTML = svgData || '';
+                    const svg = wrapper.querySelector('svg');
+                    if (svg) {
+                        svg.querySelectorAll('foreignObject').forEach(function(fo) {
+                            fo.setAttribute('overflow', 'visible');
+                        });
+                        wrapper.dataset.svg = new XMLSerializer().serializeToString(svg);
+                    } else if (svgData) {
+                        wrapper.dataset.svg = svgData;
                     }
+                    wrapper.insertAdjacentHTML('beforeend', DIAGRAM_CONTROLS_HTML);
                     div.replaceWith(wrapper);
                 });
                 return clone.innerHTML;
             }
 
+            function getExportViewerScript() {
+                return [
+                    '(function(){',
+                    'var modal=document.getElementById("diagram-modal"),modalDiagram=document.getElementById("modal-diagram"),',
+                    'viewport=document.getElementById("modal-viewport"),zoomLevel=document.getElementById("zoom-level"),',
+                    'pipFloat=document.getElementById("pip-float"),pipBody=document.getElementById("pip-float-body"),',
+                    'pipTitle=document.getElementById("pip-float-title"),pipHeader=document.getElementById("pip-float-header");',
+                    'var currentSVG=null,currentName="diagram",scale=1,panX=0,panY=0,panning=false,sx,sy,ox,oy,pipWin=null;',
+                    'function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML;}',
+                    'function getEl(el){return el&&el.closest?el.closest(".diagram"):el;}',
+                    'function applyT(){modalDiagram.style.transform="translate("+panX+"px,"+panY+"px) scale("+scale+")";zoomLevel.textContent=Math.round(scale*100)+"%";}',
+                    'function resetZ(){scale=1;panX=panY=0;applyT();}',
+                    'window.closeModal=function(){modal.classList.remove("active");currentSVG=null;resetZ();};',
+                    'window.modalZoomIn=function(){scale=Math.min(scale*1.25,5);applyT();};',
+                    'window.modalZoomOut=function(){scale=Math.max(scale/1.25,0.25);applyT();};',
+                    'window.resetModalZoom=resetZ;',
+                    'window.zoomDiagram=function(el){var c=getEl(el);if(!c)return;currentSVG=c.dataset.svg;currentName=c.dataset.name||"diagram";if(!currentSVG)return;modalDiagram.innerHTML=currentSVG;resetZ();modal.classList.add("active");};',
+                    'window.openPiPFromModal=function(){if(currentSVG)openPiP({dataset:{svg:currentSVG,name:currentName}});};',
+                    'window.closeFloatingPiP=function(){pipFloat.classList.remove("active");pipBody.innerHTML="";};',
+                    'async function openPiP(el){var c=getEl(el);if(!c||!c.dataset.svg)return;var t=c.dataset.name||"Diagram";',
+                    'if(window.documentPictureInPicture){try{if(pipWin&&!pipWin.closed)pipWin.close();',
+                    'pipWin=await documentPictureInPicture.requestWindow({width:480,height:360});',
+                    'pipWin.document.body.style.margin="0";pipWin.document.body.innerHTML="<style>body{margin:0;padding:12px}svg{max-width:100%}</style><h1 style=\\"font:600 14px system-ui\\">"+esc(t)+"</h1>"+c.dataset.svg;',
+                    'pipWin.addEventListener("pagehide",function(){pipWin=null;});return;}catch(e){}}',
+                    'pipTitle.textContent=t;pipBody.innerHTML=c.dataset.svg;pipFloat.classList.add("active");}',
+                    'document.body.addEventListener("click",function(e){var b=e.target.closest(".diagram-btn");if(!b)return;',
+                    'var c=getEl(b);if(!c)return;var a=b.dataset.action;if(a==="zoom")zoomDiagram(c);else if(a==="pip")openPiP(c);',
+                    'else if(a==="svg"){var blob=new Blob([c.dataset.svg],{type:"image/svg+xml"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=(c.dataset.name||"diagram")+".svg";l.click();URL.revokeObjectURL(u);}});',
+                    'viewport.addEventListener("wheel",function(e){if(!modal.classList.contains("active"))return;e.preventDefault();scale=Math.min(Math.max(scale*(e.deltaY>0?0.9:1.1),0.25),5);applyT();},{passive:false});',
+                    'viewport.addEventListener("mousedown",function(e){if(e.button!==0)return;panning=true;sx=e.clientX;sy=e.clientY;ox=panX;oy=panY;viewport.classList.add("panning");});',
+                    'window.addEventListener("mousemove",function(e){if(!panning)return;panX=ox+(e.clientX-sx);panY=oy+(e.clientY-sy);applyT();});',
+                    'window.addEventListener("mouseup",function(){panning=false;viewport.classList.remove("panning");});',
+                    'modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});',
+                    'document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeModal();closeFloatingPiP();}});',
+                    'var drag=false,dx,dy;pipHeader.addEventListener("mousedown",function(e){if(e.target.closest(".pip-float-close"))return;',
+                    'drag=true;var r=pipFloat.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;pipFloat.style.right=pipFloat.style.bottom="auto";',
+                    'pipFloat.style.left=r.left+"px";pipFloat.style.top=r.top+"px";});',
+                    'window.addEventListener("mousemove",function(e){if(!drag)return;pipFloat.style.left=Math.max(0,e.clientX-dx)+"px";pipFloat.style.top=Math.max(0,e.clientY-dy)+"px";});',
+                    'window.addEventListener("mouseup",function(){drag=false;});',
+                    'document.querySelectorAll(".diagram svg").forEach(function(svg){svg.style.cursor="zoom-in";svg.addEventListener("click",function(e){if(e.target.closest(".diagram-controls"))return;zoomDiagram(svg.closest(".diagram"));});});',
+                    '})();'
+                ].join('');
+            }
+
+            function getExportViewerMarkup() {
+                return [
+                    '<div id="diagram-modal" class="modal">',
+                    '<div class="modal-content"><button class="modal-close" type="button" onclick="closeModal()">×</button>',
+                    '<div class="modal-toolbar"><button type="button" onclick="modalZoomIn()">Zoom in</button>',
+                    '<button type="button" onclick="modalZoomOut()">Zoom out</button>',
+                    '<button type="button" onclick="resetModalZoom()">Reset</button>',
+                    '<span class="zoom-level" id="zoom-level">100%</span>',
+                    '<button type="button" onclick="openPiPFromModal()">Picture in picture</button></div>',
+                    '<div class="modal-diagram-viewport" id="modal-viewport"><div class="modal-diagram-inner" id="modal-diagram"></div></div>',
+                    '<p class="modal-hint">Scroll to zoom • Drag to pan • Esc to close</p></div></div>',
+                    '<div id="pip-float" class="pip-float"><div class="pip-float-header" id="pip-float-header">',
+                    '<span class="pip-float-title" id="pip-float-title">Diagram</span>',
+                    '<button type="button" class="pip-float-close" onclick="closeFloatingPiP()">×</button></div>',
+                    '<div class="pip-float-body" id="pip-float-body"></div></div>'
+                ].join('');
+            }
+
             window.exportHTML = function() {
                 const bodyContent = buildExportBody();
                 const exportTitle = escapeHtml(loadedFileName.title || 'Exported Markdown');
-                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>' + exportTitle + '</title>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 2rem; line-height: 1.7; color: #212529; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        h3 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }\n        p { margin: 0.75rem 0; }\n        ul, ol { margin: 0.75rem 0; padding-left: 2rem; }\n        blockquote { border-left: 4px solid #667eea; padding-left: 1rem; margin: 1rem 0; color: #6c757d; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; font-family: Monaco, Menlo, monospace; font-size: 0.9em; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        pre code { background: none; color: inherit; padding: 0; }\n        .diagram { margin: 1.5rem 0; text-align: center; padding: 1rem; border: 1px solid #e9ecef; border-radius: 6px; overflow-x: auto; }\n        .diagram svg { max-width: 100%; height: auto; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; text-align: left; }\n        th { background: #f8f9fa; font-weight: 600; }\n        a { color: #667eea; text-decoration: none; }\n        a:hover { text-decoration: underline; }\n    </style>\n</head>\n<body>\n' + bodyContent + '\n</body>\n</html>';
+                const viewerStyles = [
+                    '.diagram{position:relative;margin:1.5rem 0;text-align:center;padding:1rem 1rem 2.5rem;border:1px solid #e9ecef;border-radius:6px;background:#fff;overflow-x:auto;overflow-y:visible}',
+                    '.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto;overflow:visible!important}',
+                    '.diagram svg foreignObject{overflow:visible!important}',
+                    '.diagram svg foreignObject{overflow:visible}',
+                    '.diagram-controls{position:absolute;top:.5rem;right:.5rem;display:flex;gap:.25rem;flex-wrap:wrap;justify-content:flex-end}',
+                    '.diagram-btn{padding:.25rem .5rem;font-size:.7rem;background:#fff;color:#667eea;border:1px solid #667eea;border-radius:3px;cursor:pointer}',
+                    '.diagram-btn:hover{background:#667eea;color:#fff}',
+                    '.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1000;justify-content:center;align-items:center}',
+                    '.modal.active{display:flex}',
+                    '.modal-content{position:relative;width:min(95vw,1200px);max-height:95vh;background:#fff;padding:1rem;border-radius:8px;display:flex;flex-direction:column}',
+                    '.modal-close{position:absolute;top:1rem;right:1rem;width:32px;height:32px;background:#667eea;color:#fff;border:none;border-radius:50%;cursor:pointer;z-index:10}',
+                    '.modal-toolbar{display:flex;flex-wrap:wrap;gap:.5rem;padding:0 2.5rem .75rem 0;border-bottom:1px solid #e9ecef;margin-bottom:.75rem}',
+                    '.modal-toolbar button{padding:.375rem .75rem;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:.8rem}',
+                    '.modal-toolbar button:nth-child(2),.modal-toolbar button:nth-child(3){background:#6c757d}',
+                    '.zoom-level{font-size:.8rem;color:#6c757d;min-width:3.5rem;text-align:center;align-self:center}',
+                    '.modal-diagram-viewport{flex:1;min-height:200px;max-height:calc(95vh - 160px);overflow:hidden;background:#fafafa;border:1px solid #e9ecef;border-radius:6px;cursor:grab}',
+                    '.modal-diagram-viewport.panning{cursor:grabbing}',
+                    '.modal-diagram-inner{display:flex;align-items:center;justify-content:center;min-height:100%;padding:1rem;transform-origin:center}',
+                    '.modal-hint{font-size:.75rem;color:#6c757d;margin-top:.5rem;text-align:center}',
+                    '.pip-float{display:none;position:fixed;bottom:1.5rem;right:1.5rem;width:min(420px,90vw);max-height:70vh;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:1100;flex-direction:column;border:1px solid #dee2e6}',
+                    '.pip-float.active{display:flex}',
+                    '.pip-float-header{display:flex;justify-content:space-between;padding:.5rem .75rem;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:move;font-size:.8rem;font-weight:600}',
+                    '.pip-float-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:24px;height:24px;border-radius:4px;cursor:pointer}',
+                    '.pip-float-body{overflow:auto;padding:.75rem;text-align:center}'
+                ].join('');
+                const htmlContent = '<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>' + exportTitle + '</title>\n    <style>\n        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 2rem; line-height: 1.7; color: #212529; }\n        h1 { font-size: 2rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #e9ecef; padding-bottom: 0.5rem; }\n        h2 { font-size: 1.5rem; margin: 1.25rem 0 0.75rem; }\n        h3 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }\n        p { margin: 0.75rem 0; }\n        ul, ol { margin: 0.75rem 0; padding-left: 2rem; }\n        blockquote { border-left: 4px solid #667eea; padding-left: 1rem; margin: 1rem 0; color: #6c757d; }\n        code { background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 3px; font-family: Monaco, Menlo, monospace; font-size: 0.9em; }\n        pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n        pre code { background: none; color: inherit; padding: 0; }\n        table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n        th, td { border: 1px solid #dee2e6; padding: 0.75rem; text-align: left; }\n        th { background: #f8f9fa; font-weight: 600; }\n        a { color: #667eea; text-decoration: none; }\n        a:hover { text-decoration: underline; }\n        ' + viewerStyles + '\n    </style>\n</head>\n<body>\n' + bodyContent + '\n' + getExportViewerMarkup() + '\n<script>\n' + getExportViewerScript() + '\n<\/script>\n</body>\n</html>';
 
                 const blob = new Blob([htmlContent], { type: 'text/html' });
                 const url = URL.createObjectURL(blob);
